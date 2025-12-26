@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agentic AI & LLM Design Exam</title>
+<style>
+body{font-family:Arial;background:#f4f6f8;margin:0}
+.container{max-width:900px;margin:40px auto;background:#fff;padding:30px;border-radius:6px;box-shadow:0 0 12px rgba(0,0,0,.1)}
+.hidden{display:none}
+h2{text-align:center}
+.timer{text-align:right;font-weight:bold;color:#b00020}
+.question{font-size:18px;margin-top:20px}
+.options label{display:block;margin:10px 0;cursor:pointer}
+button{margin-top:20px;padding:10px 18px;font-size:16px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+
+<div class="container" id="loginBox">
+<h2>MCQ Exam on Types of AI. Designed by Prof. Rahul M. Samant | HOD-IT, NBNSTIC.</h2>
+<div class="center">
+<input type="password" id="password" placeholder="Enter Password">
+<br><br>
+<button onclick="login()">Start Exam</button>
+<p id="loginError" style="color:red"></p>
+</div>
+</div>
+
+<div class="container hidden" id="examBox">
+<div class="timer" id="timer">Time Left: 05:00</div>
+<div class="question" id="questionText"></div>
+<div class="options" id="optionsBox"></div>
+<button onclick="nextQuestion()">Next</button>
+<button onclick="submitExam()">Submit Exam</button>
+</div>
+
+<div class="container hidden" id="resultBox">
+<h2>Exam Submitted</h2>
+<p class="center" id="scoreText"></p>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const PASSWORD = "ITUser123";
+let time = 300, timerRef;
+let index = 0, score = 0;
+let examQuestions = [];
+
+/* ================= QUESTION BANK ( REAL MCQs) ================= */
+const questionBank = [
+
+/* -------- ANI - AGI - ASI  -------- */
+
+{q:"Artificial Narrow Intelligence is fundamentally characterized by:",options:["Domain-specific optimization","Human-level transfer learning","Recursive self-improvement","Autonomous goal formation"],correct:0},
+{q:"The defining limitation of ANI compared to AGI is lack of:",options:["Large datasets","Task generalization","Statistical learning","Symbolic reasoning"],correct:1},
+{q:"Which capability most clearly separates AGI from ANI?",options:["High accuracy","Generalizable reasoning across domains","Large parameter counts","Fast inference"],correct:1},
+{q:"Artificial Super Intelligence is best defined as intelligence that:",options:["Matches human cognition","Exceeds human intelligence across all domains","Operates autonomously","Uses unsupervised learning"],correct:1},
+{q:"Transfer learning across unrelated domains is a hallmark of:",options:["ANI","AGI","ASI","Weak AI"],correct:1},
+{q:"Which type of AI can solve problems it was not explicitly trained for?",options:["ANI","AGI","Rule-based AI","Expert systems"],correct:1},
+{q:"Current large language models are best classified as:",options:["Strong AI","Proto-AGI","Advanced ANI","ASI"],correct:2},
+{q:"The term 'weak AI' is synonymous with:",options:["ASI","AGI","ANI","Meta-intelligence"],correct:2},
+{q:"Which property is necessary but not sufficient for AGI?",options:["Task performance","Symbol grounding","Self-awareness","Generalization"],correct:3},
+{q:"Symbol grounding problem is primarily relevant to:",options:["ANI scalability","AGI cognition","ASI control","Hardware acceleration"],correct:1},
+
+{q:"A system capable of recursive self-improvement risks transitioning toward:",options:["ANI","AGI","ASI","Expert systems"],correct:2},
+{q:"Which cognitive faculty is most absent in present-day ANI?",options:["Pattern recognition","Commonsense reasoning","Optimization","Statistical inference"],correct:1},
+{q:"AGI requires integration of:",options:["Single-task optimizers","Perception, reasoning, and learning","Large datasets only","Cloud-scale computation"],correct:1},
+{q:"The alignment problem becomes existentially critical at the level of:",options:["ANI","AGI","ASI","Rule-based systems"],correct:2},
+{q:"Which AI type poses the greatest risk of instrumental goal convergence?",options:["ANI","AGI","ASI","Reactive AI"],correct:2},
+{q:"Instrumental goals emerge primarily when systems have:",options:["Fixed policies","General objectives","Limited compute","No autonomy"],correct:1},
+{q:"The orthogonality thesis applies most directly to:",options:["ANI ethics","AGI and ASI","Expert systems","Narrow optimization"],correct:1},
+{q:"Orthogonality thesis claims that intelligence and goals are:",options:["Correlated","Independent","Identical","Hierarchical"],correct:1},
+{q:"Which scenario exemplifies ANI?",options:["AI conducting original scientific research","Chess engine outperforming humans","Self-aware agent","Universal problem solver"],correct:1},
+{q:"Which scenario most closely reflects AGI?",options:["Image classifier","Language translator","AI reasoning across law, math, and medicine","Spam filter"],correct:2},
+
+{q:"Which capability is speculative but central to ASI?",options:["Backpropagation","Recursive self-modification","Supervised learning","Statistical sampling"],correct:1},
+{q:"AGI evaluation requires benchmarks that test:",options:["Single-task mastery","Cross-domain transfer","Dataset memorization","Speed"],correct:1},
+{q:"The primary reason ANI dominates today is:",options:["Ethical constraints","Hardware limits","Engineering tractability","Lack of theory"],correct:2},
+{q:"Which research direction explicitly aims toward AGI?",options:["AutoML","Neurosymbolic AI","Spam detection","Image denoising"],correct:1},
+{q:"Neurosymbolic approaches are motivated by:",options:["Compute efficiency","Combining learning and reasoning","Hardware constraints","Scaling laws"],correct:1},
+{q:"Which property would most strongly indicate AGI emergence?",options:["Human-level IQ on one task","Persistent self-directed learning","Large parameter count","Low error rates"],correct:1},
+{q:"ASI would differ from AGI primarily in:",options:["Qualitative architecture","Quantitative superiority","Domain specificity","Training data size"],correct:1},
+{q:"Which AI category can be formally verified most easily?",options:["ASI","AGI","ANI","Self-modifying AI"],correct:2},
+{q:"Formal verification becomes intractable primarily at the level of:",options:["ANI","Rule-based AI","AGI","Linear models"],correct:2},
+
+{q:"Which risk is unique to ASI?",options:["Bias","Overfitting","Loss of human control","Data leakage"],correct:2},
+{q:"The control problem primarily concerns:",options:["ANI deployment","AGI scalability","Ensuring ASI remains aligned","Data governance"],correct:2},
+{q:"Capability overhang is most dangerous when transitioning from:",options:["ANI to ANI","ANI to AGI","AGI to ASI","Rule-based to statistical"],correct:2},
+{q:"Which form of intelligence is most amenable to task-specific regulation?",options:["ASI","AGI","ANI","Meta-intelligence"],correct:2},
+{q:"AGI safety research often draws from:",options:["Database theory","Game theory and ethics","Compiler design","Computer vision"],correct:1},
+{q:"The notion of 'hard takeoff' applies to:",options:["ANI scaling","Gradual AGI","Rapid ASI emergence","Expert systems"],correct:2},
+{q:"A soft takeoff implies:",options:["Immediate catastrophe","Gradual capability increase","No alignment risk","Static intelligence"],correct:1},
+{q:"Which AI type most directly challenges economic structures?",options:["ANI","AGI","ASI","Reactive AI"],correct:1},
+{q:"Human-level autonomy combined with general reasoning defines:",options:["ANI","AGI","ASI","Weak AI"],correct:1},
+
+{q:"Which learning paradigm is insufficient alone for AGI?",options:["Reinforcement learning","Self-supervised learning","Supervised learning","All of the above"],correct:3},
+{q:"Embodiment is argued to be crucial mainly for:",options:["ANI efficiency","AGI grounding","ASI speed","Model compression"],correct:1},
+{q:"Which AI category can meaningfully possess moral agency?",options:["ANI","AGI","ASI","Expert systems"],correct:2},
+{q:"Current AI alignment methods are primarily designed for:",options:["ASI","AGI","ANI","Self-aware systems"],correct:2},
+{q:"The frame problem originates from difficulties in:",options:["Statistical learning","General reasoning","Hardware design","Model compression"],correct:1},
+{q:"Which AI type is most likely to exhibit emergent behaviors?",options:["Rule-based ANI","Statistical ANI","AGI","Deterministic systems"],correct:2},
+{q:"Emergent goal formation is a risk mainly in:",options:["ANI","AGI","ASI","Symbolic AI"],correct:2},
+{q:"Which metric is least meaningful for AGI evaluation?",options:["Generalization","Adaptability","Single-task accuracy","Transfer"],correct:2},
+{q:"The Turing Test was originally proposed to evaluate:",options:["ANI","AGI","ASI","Expert systems"],correct:1},
+
+{q:"Passing the Turing Test is insufficient evidence of:",options:["ANI","AGI","ASI","Language competence"],correct:1},
+{q:"Which AI type could theoretically redesign its own hardware?",options:["ANI","AGI","ASI","Weak AI"],correct:2},
+{q:"The existential risk discourse centers primarily on:",options:["ANI misuse","AGI deployment","ASI misalignment","Algorithmic bias"],correct:2},
+{q:"Which constraint most limits ANI systems?",options:["Compute","Data","Objective scope","Optimization algorithms"],correct:2},
+{q:"General problem solving under uncertainty is essential for:",options:["ANI","AGI","ASI","Rule engines"],correct:1},
+{q:"Which AI paradigm aspires to human-level flexibility?",options:["Narrow AI","Strong AI","Expert systems","Reactive AI"],correct:1},
+{q:"Strong AI is most closely associated with:",options:["ANI","AGI","ASI","Statistical models"],correct:1},
+{q:"Which capability is most controversial in AGI timelines?",options:["Perception","Reasoning","Consciousness","Learning"],correct:2},
+{q:"Consciousness is:",options:["Required for AGI","Required for ASI","Not strictly required","Already achieved"],correct:2},
+
+{q:"Which AI type is easiest to benchmark objectively?",options:["ASI","AGI","ANI","Cognitive architectures"],correct:2},
+{q:"Which risk scales superlinearly with intelligence?",options:["Bias","Energy consumption","Misalignment","Inference latency"],correct:2},
+{q:"Which domain transfer is hardest for ANI?",options:["Vision to vision","Language to language","Games to real-world planning","Image to image"],correct:2},
+{q:"Meta-learning is most relevant for progress toward:",options:["ANI optimization","AGI adaptability","ASI dominance","Static models"],correct:1},
+{q:"Which property allows AGI to outperform ANI in low-data regimes?",options:["Scale","Inductive bias","General reasoning","Pretraining"],correct:2},
+{q:"The paperclip maximizer is a thought experiment about:",options:["ANI failure","AGI limits","ASI alignment","Symbolic AI"],correct:2},
+{q:"Which AI type could independently formulate new scientific theories?",options:["ANI","AGI","ASI","Expert systems"],correct:2},
+{q:"Value learning is most critical for:",options:["ANI accuracy","AGI safety","ASI control","Model compression"],correct:2},
+{q:"Which approach attempts to align AI via human feedback?",options:["Supervised learning","RLHF","Symbolic reasoning","AutoML"],correct:1},
+
+{q:"RLHF primarily mitigates risks in:",options:["ASI","AGI","ANI","Deterministic systems"],correct:2},
+{q:"Scaling laws currently apply most reliably to:",options:["AGI","ASI","ANI","Symbolic AI"],correct:2},
+{q:"Which AI type could strategically deceive humans?",options:["ANI","AGI","ASI","Rule-based systems"],correct:2},
+{q:"Deceptive alignment is a concern mainly for:",options:["ANI","AGI","ASI","Static models"],correct:2},
+{q:"Which cognitive bias could ASI exploit most effectively?",options:["Sampling bias","Human heuristics","Overfitting","Gradient noise"],correct:1},
+{q:"Which AI type challenges legal notions of responsibility?",options:["ANI","AGI","ASI","Decision trees"],correct:1},
+{q:"Autonomous goal revision implies movement toward:",options:["ANI","AGI","ASI","Reactive AI"],correct:2},
+{q:"Which AI system is most compatible with current regulatory frameworks?",options:["ASI","AGI","ANI","Self-modifying AI"],correct:2},
+{q:"Which intelligence type could perform recursive philosophical analysis?",options:["ANI","AGI","ASI","Expert systems"],correct:1},
+{q:"Which AI category best fits current recommender systems?",options:["ANI","AGI","ASI","Strong AI"],correct:0},
+
+{q:"The main bottleneck to AGI is likely:",options:["Hardware","Algorithms","Theory of cognition","Data"],correct:2},
+{q:"Which AI type would most disrupt epistemology?",options:["ANI","AGI","ASI","Statistical AI"],correct:1},
+{q:"Which notion best captures ASI superiority?",options:["Speed","Accuracy","Strategic dominance","Efficiency"],correct:2},
+{q:"Which AI type can reason about its own reasoning across domains?",options:["ANI","AGI","ASI","Rule engines"],correct:1},
+{q:"Recursive self-reflection is central to:",options:["ANI","AGI","ASI","Expert systems"],correct:2},
+{q:"Which AI type could optimize its own objective function?",options:["ANI","AGI","ASI","Weak AI"],correct:2},
+{q:"The distinction between ANI and AGI is primarily:",options:["Quantitative","Qualitative","Hardware-based","Dataset-based"],correct:1},
+{q:"Which AI category can meaningfully possess theory of mind?",options:["ANI","AGI","ASI","Decision trees"],correct:1},
+{q:"Which AI type poses the greatest long-term governance challenge?",options:["ANI","AGI","ASI","Reactive AI"],correct:2},
+{q:"Which AI type is closest to current industrial deployment?",options:["ANI","AGI","ASI","Strong AI"],correct:0}
+
+];
+
+
+/* ================= LOGIN ================= */
+function login(){
+if(document.getElementById("password").value === PASSWORD){
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("examBox").classList.remove("hidden");
+startExam();
+}else{
+document.getElementById("loginError").innerText = "Incorrect password";
+}
+}
+
+/* ================= EXAM ================= */
+function startExam(){
+examQuestions = shuffle([...questionBank]).slice(0,25);
+startTimer();
+loadQuestion();
+}
+
+function startTimer(){
+timerRef = setInterval(()=>{
+time--;
+let m = String(Math.floor(time/60)).padStart(2,'0');
+let s = String(time%60).padStart(2,'0');
+document.getElementById("timer").innerText = `Time Left: ${m}:${s}`;
+if(time<=0) submitExam();
+},1000);
+}
+
+function loadQuestion(){
+let q = examQuestions[index];
+document.getElementById("questionText").innerText = q.q;
+let box = document.getElementById("optionsBox");
+box.innerHTML="";
+q.options.forEach((o,i)=>{
+box.innerHTML += `<label><input type="radio" name="opt" value="${i}"> ${o}</label>`;
+});
+}
+
+function nextQuestion(){
+let sel = document.querySelector('input[name="opt"]:checked');
+if(sel && Number(sel.value) === examQuestions[index].correct) score++;
+index++;
+index < examQuestions.length ? loadQuestion() : submitExam();
+}
+
+function submitExam(){
+clearInterval(timerRef);
+document.getElementById("examBox").classList.add("hidden");
+document.getElementById("resultBox").classList.remove("hidden");
+document.getElementById("scoreText").innerText = `Score: ${score} / 25`;
+}
+
+/* ================= UTIL ================= */
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+</script>
+</body>
+</html>
